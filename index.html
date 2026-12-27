@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>DSA Arena</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand">
+      <span class="brand-title">DSA ARENA</span>
+      <span id="model-badge" class="badge">No API Key</span>
+    </div>
+    <div class="stats">
+      <span class="stat-pill" title="Trophies">🏆 <strong id="trophies-count">0</strong></span>
+      <span class="stat-pill" title="Daily Visit Streak">🔥 <strong id="streak-count">0</strong></span>
+    </div>
+  </header>
+
+  <nav class="action-bar">
+    <button id="btn-problems" class="btn btn-secondary">📚 Problems</button>
+    <button id="btn-prompt" class="btn btn-secondary">⚡ Prompt</button>
+    <button id="btn-keys" class="btn btn-secondary">🔑 API Keys</button>
+  </nav>
+
+  <main class="container">
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view">
+      <article class="card quote-card">
+        <div class="card-header">
+          <span class="section-label">DAILY READING</span>
+          <button id="btn-refresh-quote" class="btn-icon" title="Fetch new passage">↻</button>
+        </div>
+        <p id="quote-text" class="quote-body">Loading today's passage...</p>
+        <p id="quote-source" class="quote-source"></p>
+      </article>
+
+      <div class="card start-card">
+        <label for="problem-select" class="field-label">Target Problem</label>
+        <select id="problem-select" class="input"></select>
+        <button id="btn-start-duel" class="btn btn-primary btn-large">
+          ⚔️ START 5-MIN DUEL
+        </button>
+        <p class="hint-text">Write Java code (use Fill Skeleton + quick bubbles) or drop a concise strategy before the timer hits zero.</p>
+      </div>
+
+      <!-- DAILY STREAK FIRE CALENDAR -->
+      <article id="streak-calendar-card" class="card streak-card">
+        <div class="card-header">
+          <span class="section-label">🔥 CONSISTENCY CALENDAR</span>
+          <div class="cal-nav">
+            <button id="cal-prev" class="btn-icon" title="Previous month">‹</button>
+            <span id="cal-month-label" class="cal-month-label"></span>
+            <button id="cal-next" class="btn-icon" title="Next month">›</button>
+          </div>
+        </div>
+
+        <div class="streak-metrics">
+          <div class="metric-box">
+            <span class="metric-val" id="streak-current">0</span>
+            <span class="metric-lbl">Current Streak</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-val" id="streak-best">0</span>
+            <span class="metric-lbl">Best Streak</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-val" id="streak-total">0</span>
+            <span class="metric-lbl">Active Days</span>
+          </div>
+        </div>
+
+        <div class="cal-weekdays">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+        <div id="cal-grid" class="cal-grid"></div>
+      </article>
+    </section>
+
+    <!-- LOADING VIEW -->
+    <section id="view-loading" class="view hidden">
+      <div class="card loading-card">
+        <div class="spinner"></div>
+        <h2 id="loading-text">Entering Arena...</h2>
+        <p id="loading-subtext" class="hint-text">Mutating constraints to test real understanding</p>
+      </div>
+    </section>
+
+    <!-- ARENA DUEL VIEW -->
+    <section id="view-arena" class="view hidden">
+      <div class="arena-top">
+        <button id="btn-exit-arena" class="btn btn-ghost">← Back</button>
+        <div id="arena-timer" class="timer">05:00</div>
+      </div>
+
+      <article class="card duel-card">
+        <div class="duel-meta">
+          <span class="tag">TWISTED FROM: <strong id="arena-base-problem"></strong></span>
+        </div>
+        <h2 id="arena-twist-title" class="duel-title"></h2>
+        <p id="arena-twist-body" class="duel-body"></p>
+        <div id="arena-constraints" class="constraints-box"></div>
+      </article>
+
+      <div id="answer-section" class="card">
+        <div class="editor-toolbar">
+          <label for="user-answer" class="field-label">Java Arena Editor</label>
+          <div class="editor-tools">
+            <button id="btn-fill-skeleton" class="btn btn-skeleton" title="Fetch Java starter skeleton with TODO hints">
+              🧩 Fill Skeleton
+            </button>
+            <button id="btn-reset-code" class="btn-icon" title="Reset to empty main()">↺</button>
+          </div>
+        </div>
+
+        <!-- VS Code-style live autocomplete popup bar -->
+        <div id="autocomplete-bar" class="autocomplete-bar hidden"></div>
+
+        <textarea id="user-answer" class="input code-textarea" rows="11"
+          spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+
+        <!-- Hardcoded mobile quick-insert Java snippet bubbles -->
+        <div id="snippet-bubbles" class="snippet-bubbles"></div>
+
+        <div class="row-actions">
+          <button id="btn-give-up" class="btn btn-danger">🏳️ Surrender</button>
+          <button id="btn-submit-answer" class="btn btn-primary flex-grow">⚡ Lock In Answer</button>
+        </div>
+      </div>
+
+      <div id="verdict-section" class="card hidden">
+        <div id="verdict-banner" class="verdict-banner"></div>
+        <p id="verdict-delta" class="verdict-delta"></p>
+        <div class="verdict-block">
+          <h3>Judge's Verdict</h3>
+          <p id="verdict-feedback"></p>
+        </div>
+        <div class="verdict-block">
+          <h3>Optimal Twist Strategy</h3>
+          <p id="verdict-solution"></p>
+        </div>
+        <div class="row-actions">
+          <button id="btn-back-home" class="btn btn-secondary">🏠 Home</button>
+          <button id="btn-rematch" class="btn btn-primary flex-grow">⚔️ Rematch (New Twist)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: API KEYS & FALLBACK -->
+  <div id="modal-keys" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🔑 API Keys &amp; Fallback</h2>
+        <button class="btn-icon" data-close-modal>✕</button>
+      </div>
+      <p class="hint-text">Stored locally on your device only. Auto Waterfall times out stalled requests after 14s and steps down automatically.</p>
+
+      <div class="form-group">
+        <label class="field-label" for="mode-select">Model Routing Mode</label>
+        <select id="mode-select" class="input">
+          <option value="auto">Auto Waterfall Fallback (Recommended)</option>
+          <option value="gemini:gemini-3.5-flash-lite">Manual: Gemini 3.5 Flash-Lite (Fastest)</option>
+          <option value="gemini:gemini-helium">Manual: Gemini Helium</option>
+          <option value="gemini:gemini-3.8-flash">Manual: Gemini 3.8 Flash</option>
+          <option value="gemini:gemini-3.1-flash-lite">Manual: Gemini 3.1 Flash-Lite</option>
+          <option value="gemini:gemini-2.5-flash-lite">Manual: Gemini 2.5 Flash-Lite</option>
+          <option value="groq:openai/gpt-oss-120b">Manual: Groq GPT-OSS 120B</option>
+          <option value="groq:openai/gpt-oss-20b">Manual: Groq GPT-OSS 20B</option>
+          <option value="groq:qwen/qwen3.8-27b">Manual: Groq Qwen3.8 27B</option>
+          <option value="groq:llama-3.3-70b-versatile">Manual: Groq Llama 3.3 70B</option>
+          <option value="groq:llama-3.1-8b-instant">Manual: Groq Llama 3.1 8B</option>
+        </select>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="form-group">
+        <label class="field-label">Add Key (Order = Fallback Priority)</label>
+        <input id="key-label-input" class="input" placeholder="Source label (e.g. Gemini Project 1, Groq Backup)" />
+        <select id="key-provider-select" class="input">
+          <option value="gemini">Google Gemini API (Free Tier)</option>
+          <option value="groq">Groq Cloud API (Free Backup)</option>
+        </select>
+        <input id="key-value-input" type="password" class="input" placeholder="Paste API Key..." />
+        <button id="btn-add-key" class="btn btn-primary">+ Save Key</button>
+      </div>
+
+      <div id="keys-list" class="list-box"></div>
+
+      <div class="row-actions">
+        <button id="btn-test-api" class="btn btn-secondary flex-grow">🧪 Test Active Route</button>
+      </div>
+      <p id="api-test-result" class="hint-text pre-wrap"></p>
+    </div>
+  </div>
+
+  <!-- MODAL: SOLVED PROBLEM BANK -->
+  <div id="modal-problems" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>📚 Solved Problem Bank</h2>
+        <button class="btn-icon" data-close-modal>✕</button>
+      </div>
+
+      <div class="form-group">
+        <input id="prob-title-input" class="input" placeholder="Problem name (e.g. Container With Most Water)" />
+        <input id="prob-pattern-input" class="input" placeholder="Pattern / note (e.g. Two Pointers greedy shrink)" />
+        <button id="btn-add-problem" class="btn btn-primary">+ Add Solved Problem</button>
+      </div>
+
+      <div id="problems-list" class="list-box"></div>
+
+      <div class="row-actions">
+        <button id="btn-sync-problems" class="btn btn-secondary flex-grow">↻ Sync Repo JSON</button>
+        <button id="btn-export-problems" class="btn btn-secondary">⬇ Export</button>
+        <button id="btn-import-problems" class="btn btn-secondary">⬆ Import</button>
+        <input id="import-file-input" type="file" accept=".json" class="hidden" />
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TWIST PROMPT EDITOR -->
+  <div id="modal-prompt" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>⚡ Twist Prompt Template</h2>
+        <button class="btn-icon" data-close-modal>✕</button>
+      </div>
+      <p class="hint-text">Use <code>{{PROBLEM_TITLE}}</code> and <code>{{PROBLEM_PATTERN}}</code> as placeholders.</p>
+      <textarea id="prompt-editor" class="input textarea" rows="10"></textarea>
+      <div class="row-actions">
+        <button id="btn-reset-prompt" class="btn btn-secondary">Reset Default</button>
+        <button id="btn-save-prompt" class="btn btn-primary flex-grow">Save Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
