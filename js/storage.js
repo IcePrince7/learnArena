@@ -5,7 +5,8 @@ const KEYS = {
   TWIST_PROMPT: 'dsa_arena_twist_prompt_v1',
   DAILY_QUOTE: 'dsa_arena_daily_quote_v1',
   STATS: 'dsa_arena_stats_v1',
-  LOGIN_DATES: 'dsa_arena_login_dates_v1'
+  LOGIN_DATES: 'dsa_arena_login_dates_v1',
+  BATTLE_LOGS: 'dsa_arena_battle_logs_v1'
 };
 
 export const DEFAULT_TWIST_PROMPT = `You are a tough technical interviewer creating a 5-minute Java DSA duel.
@@ -106,5 +107,55 @@ export const Storage = {
 
   // Lightweight Login Dates Array: ['2026-12-27', ...]
   getLoginDates: () => readJSON(KEYS.LOGIN_DATES, []),
-  saveLoginDates: (dates) => writeJSON(KEYS.LOGIN_DATES, dates)
+  saveLoginDates: (dates) => writeJSON(KEYS.LOGIN_DATES, dates),
+  // Add a twisted problem to the Problem Bank without duplicates
+  addProblemIfNew(title, pattern) {
+    const cleanTitle = title.trim();
+    const problems = this.getProblems();
+    const exists = problems.some((p) => p.title.trim().toLowerCase() === cleanTitle.toLowerCase());
+    if (exists) return false;
+
+    problems.unshift({
+      id: `p_${Date.now()}`,
+      title: cleanTitle,
+      pattern: (pattern || 'Twisted Arena Win').trim()
+    });
+    this.saveProblems(problems);
+    return true;
+  },
+
+  // Battle Log (auto-capped at 100 newest entries to protect localStorage)
+  getBattleLogs: () => readJSON(KEYS.BATTLE_LOGS, []),
+
+  addBattleLog(entry) {
+    const logs = this.getBattleLogs();
+    logs.unshift(entry);
+    const trimmed = logs.slice(0, 100);
+    writeJSON(KEYS.BATTLE_LOGS, trimmed);
+    return trimmed;
+  },
+
+  markBattlePromoted(battleId) {
+    const logs = this.getBattleLogs().map((b) =>
+      b.id === battleId ? { ...b, promoted: true } : b
+    );
+    writeJSON(KEYS.BATTLE_LOGS, logs);
+  },
+
+  deleteBattleLog(battleId) {
+    const logs = this.getBattleLogs().filter((b) => b.id !== battleId);
+    writeJSON(KEYS.BATTLE_LOGS, logs);
+    return logs;
+  },
+
+  clearBattleLogs() {
+    writeJSON(KEYS.BATTLE_LOGS, []);
+  },
+
+  getBattleLogSizeKB() {
+    const raw = localStorage.getItem(KEYS.BATTLE_LOGS) || '[]';
+    const bytes = new Blob([raw]).size;
+    return (bytes / 1024).toFixed(1);
+  }
+  
 };

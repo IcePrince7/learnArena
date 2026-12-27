@@ -20,8 +20,9 @@
     </div>
   </header>
 
-  <nav class="action-bar">
+<nav class="action-bar">
     <button id="btn-problems" class="btn btn-secondary">📚 Problems</button>
+    <button id="btn-battlelog" class="btn btn-secondary">📜 Battle Log</button>
     <button id="btn-prompt" class="btn btn-secondary">⚡ Prompt</button>
     <button id="btn-keys" class="btn btn-secondary">🔑 API Keys</button>
   </nav>
@@ -134,6 +135,24 @@
       <div id="verdict-section" class="card hidden">
         <div id="verdict-banner" class="verdict-banner"></div>
         <p id="verdict-delta" class="verdict-delta"></p>
+
+        <div class="score-panel">
+          <div class="score-header">
+            <span class="field-label">EFFICIENCY &amp; LOGIC SCORE (85% TO WIN)</span>
+            <strong id="verdict-score-value" class="score-big">0%</strong>
+          </div>
+          <div class="score-track">
+            <div id="verdict-score-fill" class="score-fill"></div>
+            <div class="score-threshold" title="85% Pass Line"></div>
+          </div>
+          <div class="rubric-pills">
+            <span id="score-correctness" class="rubric-pill">Twist: 0/50</span>
+            <span id="score-efficiency" class="rubric-pill">Big-O: 0/30</span>
+            <span id="score-clarity" class="rubric-pill">Java: 0/20</span>
+          </div>
+          <p id="verdict-meta" class="hint-text"></p>
+        </div>
+
         <div class="verdict-block">
           <h3>Judge's Verdict</h3>
           <p id="verdict-feedback"></p>
@@ -142,6 +161,11 @@
           <h3>Optimal Twist Strategy</h3>
           <p id="verdict-solution"></p>
         </div>
+
+        <button id="btn-promote-problem" class="btn btn-secondary hidden">
+          ➕ Add Twisted Problem to Problem Bank
+        </button>
+
         <div class="row-actions">
           <button id="btn-back-home" class="btn btn-secondary">🏠 Home</button>
           <button id="btn-rematch" class="btn btn-primary flex-grow">⚔️ Rematch (New Twist)</button>
@@ -235,6 +259,43 @@
       <div class="row-actions">
         <button id="btn-reset-prompt" class="btn btn-secondary">Reset Default</button>
         <button id="btn-save-prompt" class="btn btn-primary flex-grow">Save Prompt</button>
+      </div>
+    </div>
+  </div>
+  <!-- MODAL: BATTLE LOG -->
+  <div id="modal-battlelog" class="modal hidden">
+    <div class="modal-content modal-wide">
+      <div class="modal-header">
+        <h2>📜 Battle Log</h2>
+        <button class="btn-icon" data-close-modal>✕</button>
+      </div>
+
+      <div class="streak-metrics">
+        <div class="metric-box">
+          <span class="metric-val" id="log-total-count">0</span>
+          <span class="metric-lbl">Battles</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-val" id="log-win-rate">0%</span>
+          <span class="metric-lbl">Wins (85%+)</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-val" id="log-storage-kb">0 KB</span>
+          <span class="metric-lbl">Storage Used</span>
+        </div>
+      </div>
+
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-log-filter="all">All</button>
+        <button class="filter-tab" data-log-filter="wins">🏆 Wins (85%+)</button>
+        <button class="filter-tab" data-log-filter="losses">💀 Defeats</button>
+      </div>
+
+      <div id="battlelog-list" class="battlelog-list"></div>
+
+      <div class="row-actions">
+        <button id="btn-export-logs" class="btn btn-secondary flex-grow">⬇ Export Log JSON</button>
+        <button id="btn-clear-logs" class="btn btn-danger">🗑 Clear All</button>
       </div>
     </div>
   </div>
