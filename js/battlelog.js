@@ -66,7 +66,7 @@ export function renderBattleLog() {
         <div>
           <div class="battle-title">${escapeHtml(b.twistTitle)}</div>
           <div class="battle-sub">
-            ${formatTimestamp(b.timestamp)} • ⏱ ${formatDuration(b.timeTakenSec)} • ${outcomeTag}
+            ${formatTimestamp(b.timestamp)} • ⏱ ${formatDuration(b.timeTakenSec)}${b.overtimeSec > 0 ? ` (+${formatDuration(b.overtimeSec)} OT)` : ''} • ${outcomeTag}
             ${b.usedSkeleton ? ' • 🧩 Skeleton' : ''}
           </div>
         </div>

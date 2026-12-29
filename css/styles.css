@@ -542,3 +542,43 @@ body {
   white-space: pre;
   color: #e2e8f0;
 }
+/* Timer Pause & Overtime */
+.timer-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timer.paused {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.timer.overtime {
+  color: #fb923c;
+  border-color: #fb923c;
+  background: rgba(251, 146, 60, 0.12);
+}
+
+/* Timeout Decision Popup */
+.modal-prompt-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 60;
+  padding: 16px;
+}
+
+.timeout-box {
+  max-width: 420px;
+  text-align: center;
+  align-items: center;
+}
+
+.timeout-icon {
+  font-size: 2.2rem;
+  line-height: 1;
+}

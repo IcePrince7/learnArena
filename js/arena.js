@@ -7,6 +7,10 @@ const PASS_THRESHOLD = 85;
 
 let timerHandle = null;
 let remainingSeconds = DUEL_SECONDS;
+let overtimeSeconds = 0;
+let inOvertime = false;
+let isPaused = false;
+
 let activeDuel = null;
 let usedSkeleton = false;
 let lastLoggedBattle = null;
@@ -25,6 +29,14 @@ function setLoading(title, subtitle) {
   showView('view-loading');
 }
 
+function hideTimeoutModal() {
+  document.getElementById('modal-timeout').classList.add('hidden');
+}
+
+function showTimeoutModal() {
+  document.getElementById('modal-timeout').classList.remove('hidden');
+}
+
 function stopTimer() {
   if (timerHandle) {
     clearInterval(timerHandle);
@@ -32,33 +44,89 @@ function stopTimer() {
   }
 }
 
-function renderTimer() {
-  const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
-  const secs = String(remainingSeconds % 60).padStart(2, '0');
-  const el = document.getElementById('arena-timer');
-  el.textContent = `${mins}:${secs}`;
-  el.classList.toggle('urgent', remainingSeconds <= 60);
-}
-
-function startTimer(resetClock = true) {
-  stopTimer();
-  if (resetClock) remainingSeconds = DUEL_SECONDS;
-  renderTimer();
-
-  timerHandle = setInterval(() => {
-    remainingSeconds -= 1;
-    renderTimer();
-    if (remainingSeconds <= 0) {
-      stopTimer();
-      submitAnswer({ timedOut: true });
-    }
-  }, 1000);
+function formatMMSS(totalSec) {
+  const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const secs = String(totalSec % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
 }
 
 function formatDuration(sec) {
   const mins = Math.floor(sec / 60);
   const rem = sec % 60;
   return `${mins}m ${String(rem).padStart(2, '0')}s`;
+}
+
+function renderTimer() {
+  const el = document.getElementById('arena-timer');
+  const pauseBtn = document.getElementById('btn-pause-timer');
+
+  if (inOvertime) {
+    el.textContent = `+${formatMMSS(overtimeSeconds)}`;
+    el.classList.remove('urgent');
+    el.classList.add('overtime');
+  } else {
+    el.textContent = formatMMSS(remainingSeconds);
+    el.classList.remove('overtime');
+    el.classList.toggle('urgent', remainingSeconds <= 60);
+  }
+
+  el.classList.toggle('paused', isPaused);
+  if (pauseBtn) {
+    pauseBtn.textContent = isPaused ? '▶' : '⏸';
+    pauseBtn.title = isPaused ? 'Resume timer' : 'Pause timer';
+  }
+}
+
+function startTimer(resetClock = true) {
+  stopTimer();
+  if (resetClock) {
+    remainingSeconds = DUEL_SECONDS;
+    overtimeSeconds = 0;
+    inOvertime = false;
+    isPaused = false;
+  }
+  renderTimer();
+
+  if (isPaused) return;
+
+  timerHandle = setInterval(() => {
+    if (inOvertime) {
+      overtimeSeconds += 1;
+      renderTimer();
+      return;
+    }
+
+    remainingSeconds -= 1;
+    renderTimer();
+
+    if (remainingSeconds <= 0) {
+      remainingSeconds = 0;
+      stopTimer();
+      renderTimer();
+      showTimeoutModal(); // Ask instead of force-submitting
+    }
+  }, 1000);
+}
+
+function togglePauseTimer() {
+  if (!activeDuel || !document.getElementById('verdict-section').classList.contains('hidden')) {
+    return;
+  }
+  isPaused = !isPaused;
+  if (isPaused) {
+    stopTimer();
+    renderTimer();
+  } else {
+    startTimer(false);
+  }
+}
+
+function continueInOvertime() {
+  hideTimeoutModal();
+  inOvertime = true;
+  isPaused = false;
+  startTimer(false);
+  document.getElementById('user-answer').focus();
 }
 
 function clamp(val, min, max) {
@@ -97,6 +165,7 @@ export async function startDuel() {
     return;
   }
 
+  hideTimeoutModal();
   usedSkeleton = false;
   lastLoggedBattle = null;
   setLoading('Summoning Twisted Problem...', `Mutating "${target.title}"`);
@@ -150,6 +219,7 @@ async function fillJavaSkeleton() {
     return;
   }
 
+  const wasPaused = isPaused;
   stopTimer();
   btn.disabled = true;
   btn.textContent = '⏳ Building...';
@@ -190,7 +260,8 @@ STRICT RULES:
   } finally {
     btn.disabled = false;
     btn.textContent = '🧩 Fill Skeleton';
-    if (activeDuel && !document.getElementById('answer-section').classList.contains('hidden')) {
+    const isAnswering = activeDuel && !document.getElementById('answer-section').classList.contains('hidden');
+    if (isAnswering && !wasPaused) {
       startTimer(false);
     }
   }
@@ -198,9 +269,14 @@ STRICT RULES:
 
 export async function submitAnswer({ surrendered = false, timedOut = false } = {}) {
   if (!activeDuel) return;
+  hideTimeoutModal();
   stopTimer();
 
-  const timeTakenSec = Math.max(1, DUEL_SECONDS - remainingSeconds);
+  const timeTakenSec = inOvertime
+    ? DUEL_SECONDS + overtimeSeconds
+    : Math.max(1, DUEL_SECONDS - remainingSeconds);
+  const currentOvertimeSec = inOvertime ? overtimeSeconds : 0;
+
   const userText = document.getElementById('user-answer').value.trim();
   const isUnchangedStarter = userText === JAVA_STARTER.trim();
   const isAutoLoss = surrendered || (timedOut && (!userText || isUnchangedStarter));
@@ -254,7 +330,6 @@ Return ONLY valid JSON:
     const stats = Storage.recordResult(won);
     onStatsUpdated(stats);
 
-    // Save complete record to Battle Log
     lastLoggedBattle = {
       id: `b_${Date.now()}`,
       timestamp: new Date().toISOString(),
@@ -268,6 +343,7 @@ Return ONLY valid JSON:
       won,
       surrendered,
       timedOut,
+      overtimeSec: currentOvertimeSec,
       usedSkeleton,
       timeTakenSec,
       model: res.model,
@@ -277,7 +353,6 @@ Return ONLY valid JSON:
     };
     Storage.addBattleLog(lastLoggedBattle);
 
-    // Render verdict UI
     const banner = document.getElementById('verdict-banner');
     banner.className = `verdict-banner ${won ? 'win' : 'lose'}`;
     banner.textContent = won
@@ -289,7 +364,7 @@ Return ONLY valid JSON:
     const delta = document.getElementById('verdict-delta');
     delta.textContent = won
       ? `+30 Trophies • Duel Win Streak: ${stats.duelStreak}`
-      : `Need 85%+ to win • -15 Trophies • Streak Reset`;
+      : 'Need 85%+ to win • -15 Trophies • Streak Reset';
     delta.style.color = won ? 'var(--win)' : 'var(--lose)';
 
     document.getElementById('verdict-score-value').textContent = `${totalScore}%`;
@@ -300,8 +375,10 @@ Return ONLY valid JSON:
     document.getElementById('score-correctness').textContent = `Twist: ${correctness}/50`;
     document.getElementById('score-efficiency').textContent = `Big-O: ${efficiency}/30`;
     document.getElementById('score-clarity').textContent = `Java: ${clarity}/20`;
+
+    const otLabel = currentOvertimeSec > 0 ? ` (+${formatDuration(currentOvertimeSec)} OT)` : '';
     document.getElementById('verdict-meta').textContent =
-      `Time Taken: ${formatDuration(timeTakenSec)} • Saved to Battle Log${usedSkeleton ? ' • Used Skeleton' : ''}`;
+      `Time Taken: ${formatDuration(timeTakenSec)}${otLabel} • Saved to Battle Log${usedSkeleton ? ' • Used Skeleton' : ''}`;
 
     document.getElementById('verdict-feedback').textContent = lastLoggedBattle.feedback;
     document.getElementById('verdict-solution').textContent = lastLoggedBattle.optimalStrategy;
@@ -323,8 +400,12 @@ Return ONLY valid JSON:
 }
 
 export function exitArena() {
+  hideTimeoutModal();
   stopTimer();
   activeDuel = null;
+  inOvertime = false;
+  overtimeSeconds = 0;
+  isPaused = false;
   showView('view-home');
 }
 
@@ -334,6 +415,9 @@ export function initArena(statsCallback, problemsCallback) {
 
   document.getElementById('btn-start-duel').addEventListener('click', startDuel);
   document.getElementById('btn-fill-skeleton').addEventListener('click', fillJavaSkeleton);
+  document.getElementById('btn-pause-timer').addEventListener('click', togglePauseTimer);
+  document.getElementById('btn-timeout-submit').addEventListener('click', () => submitAnswer({ timedOut: true }));
+  document.getElementById('btn-timeout-overtime').addEventListener('click', continueInOvertime);
   document.getElementById('btn-submit-answer').addEventListener('click', () => submitAnswer());
   document.getElementById('btn-give-up').addEventListener('click', () => submitAnswer({ surrendered: true }));
   document.getElementById('btn-rematch').addEventListener('click', startDuel);

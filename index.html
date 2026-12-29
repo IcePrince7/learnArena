@@ -94,7 +94,10 @@
     <section id="view-arena" class="view hidden">
       <div class="arena-top">
         <button id="btn-exit-arena" class="btn btn-ghost">← Back</button>
-        <div id="arena-timer" class="timer">05:00</div>
+        <div class="timer-group">
+          <button id="btn-pause-timer" class="btn-icon" title="Pause / Resume timer">⏸</button>
+          <div id="arena-timer" class="timer">05:00</div>
+        </div>
       </div>
 
       <article class="card duel-card">
@@ -296,6 +299,20 @@
       <div class="row-actions">
         <button id="btn-export-logs" class="btn btn-secondary flex-grow">⬇ Export Log JSON</button>
         <button id="btn-clear-logs" class="btn btn-danger">🗑 Clear All</button>
+      </div>
+    </div>
+  </div>
+  <!-- POPUP: 5-MIN TIME UP DECISION -->
+  <div id="modal-timeout" class="modal-prompt-overlay hidden">
+    <div class="modal-content timeout-box">
+      <div class="timeout-icon">⏱️</div>
+      <h2>5:00 Time's Up!</h2>
+      <p class="hint-text">
+        Your code is untouched. Submit what you have right now, or keep working in Overtime and submit manually when ready.
+      </p>
+      <div class="row-actions">
+        <button id="btn-timeout-submit" class="btn btn-secondary flex-grow">⚡ Submit Now</button>
+        <button id="btn-timeout-overtime" class="btn btn-primary flex-grow">🔥 Keep Going</button>
       </div>
     </div>
   </div>
